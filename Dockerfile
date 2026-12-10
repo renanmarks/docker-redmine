@@ -2,7 +2,7 @@
 # before update:
 # > test Redmine Administration -> Redmine Git Hosting -> Rescue -> Flush Git Cache?
 # > in docker container /usr/src/redmine/log/git_hosting.log should not report any errors during gitolite-admin repo cloning
-FROM redmine:5.0.9
+FROM docker.io/redmine:7
 
 # install dependencies
 RUN apt-get update && apt-get install -y \
@@ -48,16 +48,21 @@ RUN sed -i -e "s/AcceptEnv LANG .*/#AcceptEnv LANG LC_\*/g" /etc/ssh/sshd_config
 # Fix for https://github.com/redmine-git-hosting/redmine_git_hosting/issues/822
 RUN echo "PubkeyAcceptedAlgorithms +ssh-rsa" >> /etc/ssh/sshd_config && \
     echo "PubkeyAcceptedKeyTypes +ssh-rsa" >> /etc/ssh/sshd_config && \
-    echo "\ngem 'rugged', [\"~> 1.5.0\", \"< 1.5.1\"]" >> /usr/src/redmine/Gemfile
+    echo "gem 'rugged', [\"~> 1.5.0\", \"< 1.5.1\"]" >> /usr/src/redmine/Gemfile && \
+    echo "gem 'sidekiq'" >> /usr/src/redmine/Gemfile
+    
 
 # clone redmine git hosting repository & fix dependency problem
 RUN cd /usr/src/redmine/plugins && \
-    git clone https://github.com/AlphaNodes/additionals.git -b 3.0.6 && \
-    git clone https://github.com/jbox-web/redmine_git_hosting.git -b 6.0.0
+    git clone https://github.com/AlphaNodes/additionals.git -b 4.6.0 && \
+    #git clone https://github.com/redmine-git-hosting/redmine_git_hosting.git -b master
+    git clone https://github.com/renanmarks/redmine_git_hosting.git -b master
 
 COPY ./sudoers.d/redmine /etc/sudoers.d/redmine
 COPY ./plugins /usr/src/redmine/plugins
 COPY ./gitolite-entrypoint.sh /gitolite-entrypoint.sh
+
+RUN chown -R redmine:redmine /usr/src/redmine/plugins
 
 RUN chmod 440 /etc/sudoers.d/redmine
 
